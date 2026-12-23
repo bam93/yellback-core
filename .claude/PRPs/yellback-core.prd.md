@@ -10,7 +10,7 @@ This is the canonical roadmap for finishing the yellback-core open-source detect
 
 **Two reaction outlets** are part of the v1 surface: audio (from `SoundEngine` + sound packs, shipped Session 4) and text (from `TextEngine` + text packs, landing Phase 5c). A **dialogue mode** in Phase 5d makes them call-and-response — the user yells, the computer yells back, the user yells back, the computer yells back, until silence terminates the exchange. Mic suppression during the engine's own playback prevents acoustic feedback from re-triggering the dialogue artificially.
 
-The repo's existing conventions — Sessions 1–4 testing bar, no feature branches, fast-forward main, HEREDOC commits with `Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>`, `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test`, the IOKit/AVAudioEngine footgun list in SESSION_HANDOFF.md §7 — apply to every phase. They are also pinned in `CLAUDE.md` under "ECC Handoff Conventions" and override any conflicting ECC defaults.
+The repo's existing conventions — Sessions 1–4 testing bar, no feature branches, fast-forward main, HEREDOC commits without a `Co-Authored-By` line for an AI, `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test`, the IOKit/AVAudioEngine footgun list in SESSION_HANDOFF.md §7 — apply to every phase. They are also pinned in `CLAUDE.md` under "ECC Handoff Conventions" and override any conflicting ECC defaults.
 
 ## Implementation Phases
 
@@ -542,7 +542,7 @@ When `/prp-implement` runs against this PRD, it must, in order:
 8. Run `verification-loop`: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift build && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test`. Both green or the session does NOT commit.
 9. If the phase has hardware-in-loop steps, prompt the user, wait for confirmation. If user reports failure, leave phase as `pending` (NOT `complete`); append diagnostic notes to the phase entry.
 10. Update PROGRESS.md (Session count, test count breakdown, Session History entry, Next Session). Update SESSION_HANDOFF.md if the next-session pointer or known-issues priority shifted.
-11. `prp-commit` (3-5 commits per session, broken into types → impl → tests → docs). HEREDOC format. Co-Authored-By trailer.
+11. `prp-commit` (3-5 commits per session, broken into types → impl → tests → docs). HEREDOC format. No Co-Authored-By line for an AI.
 12. Fast-forward `main`, push.
 13. Mark this phase `complete` in this PRD; save.
 
