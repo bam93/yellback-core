@@ -130,6 +130,40 @@ final class PackLoaderTests: XCTestCase {
         XCTAssertGreaterThan(buffer.frameLength, 0, "buffer should have decoded frames")
     }
 
+    func testResampledClipKeepsItsFullLength() throws {
+        let yaml = """
+        id: t
+        name: t
+        tiers:
+          low: [x.caf]
+          medium: [y.caf]
+          high: [z.caf]
+        """
+        let dir = try makeTempPack(yaml: yaml, clipFilenames: ["x.caf", "y.caf", "z.caf"])
+        let format = AVAudioFormat(
+            commonFormat: .pcmFormatFloat32, sampleRate: 48_000, channels: 2, interleaved: false
+        )!
+        let pack = try PackLoader.load(from: dir, outputFormat: format)
+
+        // 100 ms at 48 kHz.
+        let buffer = pack.clips(in: .low).first!.buffer
+        XCTAssertEqual(Double(buffer.frameLength), 4800, accuracy: 16)
+    }
+
+    /// A single `AVAudioFile.read` can stop at a 4096-frame block; these clips did.
+    func testBundledClipsLoadAtTheirFullLength() throws {
+        let dir = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("../../Resources/Packs/crowd")
+            .standardizedFileURL
+        let pack = try PackLoader.load(from: dir, outputFormat: Self.standardOutputFormat)
+
+        for clip in Tier.allCases.flatMap({ pack.clips(in: $0) }) {
+            let file = try AVAudioFile(forReading: dir.appendingPathComponent(clip.id))
+            XCTAssertEqual(AVAudioFramePosition(clip.buffer.frameLength), file.length, clip.id)
+        }
+    }
+
     // MARK: - Manifest validation (pure, no I/O)
 
     func testParseManifestRejectsMissingId() {

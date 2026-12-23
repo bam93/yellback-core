@@ -154,7 +154,8 @@ public enum PackLoader {
         // consume directly — no resampling on the audio thread.
         let nativeBuffer = AVAudioPCMBuffer(
             pcmFormat: file.processingFormat,
-            frameCapacity: AVAudioFrameCount(file.length)
+            // Headroom: with exactly `length`, `read` can stop short of the end.
+            frameCapacity: AVAudioFrameCount(file.length) + 8192
         )
         guard let nativeBuffer = nativeBuffer else {
             throw PackError.clipDecodeFailed(
@@ -216,7 +217,7 @@ public enum PackLoader {
         var consumed = false
         let inputBlock: AVAudioConverterInputBlock = { _, status in
             if consumed {
-                status.pointee = .noDataNow
+                status.pointee = .endOfStream
                 return nil
             }
             consumed = true
