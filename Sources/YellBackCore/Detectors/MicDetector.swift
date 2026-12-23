@@ -98,9 +98,8 @@ public final class MicDetector: Detector {
     /// forwards buffers to `process(buffer:)`, and start the engine.
     /// Idempotent — calling twice replaces the previous setup.
     ///
-    /// Doesn't request microphone permission. If the user has denied access,
-    /// `engine.start()` succeeds but the tap delivers silence. Consumers
-    /// should request mic permission before calling `start()`.
+    /// Requests microphone permission first. Throws if access is denied or no
+    /// answer comes within 2 s.
     public func start() throws {
         stop()
 

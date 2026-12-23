@@ -173,19 +173,6 @@ public final class AccelerometerDetector: Detector {
         self.hidManager = manager
     }
 
-    /// Wakes the AppleSPUHIDDriver IORegistry node so the sensor delivers
-    /// HID input reports. On M2/M3/M4 the SPU sensor sits in an idle state
-    /// (PowerState=0, ReportingState=0) until something explicitly bumps
-    /// these properties. M1 / M1 Pro Macs happen to have a system service
-    /// (lid-angle / orientation) that does this implicitly, which is why
-    /// older devices "just worked" with kIOHIDOptionsTypeNone but newer
-    /// ones don't.
-    ///
-    /// Properties set:
-    ///   - SensorPropertyReportingState = 1  (start delivering reports)
-    ///   - SensorPropertyPowerState     = 1  (power on the sensor)
-    ///   - ReportInterval               = 1000 microseconds (1 kHz)
-    ///
     // MARK: - Start-error derivation (pure, testable)
 
     /// Pure function: given the result of `IOHIDManagerOpen` and the count
@@ -242,6 +229,19 @@ public final class AccelerometerDetector: Detector {
         ("ReportInterval",               1000),  // microseconds → 1 kHz
     ]
 
+    /// Wakes the AppleSPUHIDDriver IORegistry node so the sensor delivers
+    /// HID input reports. On M2/M3/M4 the SPU sensor sits in an idle state
+    /// (PowerState=0, ReportingState=0) until something explicitly bumps
+    /// these properties. M1 / M1 Pro Macs happen to have a system service
+    /// (lid-angle / orientation) that does this implicitly, which is why
+    /// older devices "just worked" with kIOHIDOptionsTypeNone but newer
+    /// ones don't.
+    ///
+    /// Properties set:
+    ///   - SensorPropertyReportingState = 1  (start delivering reports)
+    ///   - SensorPropertyPowerState     = 1  (power on the sensor)
+    ///   - ReportInterval               = 1000 microseconds (1 kHz)
+    ///
     /// Idempotent — calling repeatedly is harmless.
     private static func wakeSPUDriver(verbose: Bool) {
         guard let matching = IOServiceMatching(spuDriverServiceName) else {
