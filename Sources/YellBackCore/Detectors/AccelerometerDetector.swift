@@ -111,12 +111,8 @@ public final class AccelerometerDetector: Detector {
     public func start() throws {
         stop()
 
-        // M2/M3/M4 SPU sensors ship in an idle state: PowerState=0,
-        // ReportingState=0. Until the driver is "woken" by setting three
-        // IORegistry properties, the HID device matches and opens cleanly
-        // but never delivers reports. M1 / M1 Pro happen to be woken by
-        // the OS's lid-angle service so this step was implicit. Newer
-        // chips need it explicitly.
+        // Needed on M2/M3/M4: the sensor starts idle, so it matches and opens but
+        // never reports. (On M1 Pro the OS's lid-angle service happens to wake it.)
         Self.wakeSPUDriver(verbose: verboseDiagnostics)
 
         let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
@@ -128,10 +124,8 @@ public final class AccelerometerDetector: Detector {
         ]
         IOHIDManagerSetDeviceMatching(manager, match as CFDictionary)
 
-        // Schedule the manager with the main run loop BEFORE opening. The
-        // working reverse-engineered references (OpenSlap, olvvier) all
-        // schedule first; opening before scheduling has been observed to
-        // race the first reports out the window.
+        // Schedule BEFORE opening: the reverse order has been seen to lose the first
+        // reports. The working reverse-engineered references, OpenSlap and olvvier, do so.
         IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
 
         // Open WITHOUT seize. On M2/M3/M4, kIOHIDOptionsTypeSeizeDevice
@@ -146,10 +140,7 @@ public final class AccelerometerDetector: Detector {
             throw error
         }
 
-        // Hand IOKit a stable context pointer to a heap box holding `self`
-        // so the C callback can reach back without capturing Swift closure
-        // state (IOKit callbacks aren't Swift closures — they're C function
-        // pointers).
+        // IOKit calls a C function pointer, which captures nothing: pass it a boxed `self`.
         let box = Unmanaged.passRetained(CallbackBox(owner: self))
         let context = UnsafeMutableRawPointer(box.toOpaque())
         self.callbackContext = context

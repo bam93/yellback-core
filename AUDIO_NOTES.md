@@ -86,6 +86,8 @@ Hearing the same clip twice in ten seconds shatters the illusion. The no-repeat 
 
 The set is per-tier, not global. A low-tier clip playing doesn't affect high-tier selection.
 
+**Clip choice in code (`SoundEngine.rng`).** Which clip of the eligible pool plays comes from an injected random number generator: the system generator by default (`init()`). `init(rng:)` lets a test pin the choice; no test uses it yet.
+
 ## Respecting System Mute
 
 If the system is muted, play nothing. This sounds obvious but AVAudioEngine will happily send audio to a muted output — the engine has no concept of user-level mute state.

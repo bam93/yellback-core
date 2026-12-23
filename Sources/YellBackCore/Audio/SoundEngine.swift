@@ -59,9 +59,7 @@ public final class SoundEngine {
         .low: [], .medium: [], .high: []
     ]
 
-    /// Deterministic source for clip selection — used by tests to pin the
-    /// "which clip out of the eligible pool" decision. Default is the
-    /// system random generator.
+    /// Clip choice. Injectable so tests can pin it; the system generator by default.
     private var rng: any RandomNumberGenerator
 
     // MARK: - Diagnostics

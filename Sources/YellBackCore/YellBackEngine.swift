@@ -70,9 +70,7 @@ public final class YellBackEngine {
     private var primingExpiryTimer: DispatchSourceTimer?
     private var startupWarningsStorage: [String] = []
 
-    /// Test-only override that captures `play(intensity:)` calls without
-    /// requiring a real `SoundEngine`. When non-nil, `soundEngine` is
-    /// bypassed for playback. Production paths leave this `nil`.
+    /// Test-only: when set, gets each playback intensity instead of `soundEngine`.
     private let playbackRecorder: ((Double) -> Void)?
 
     // MARK: - Init
@@ -170,9 +168,7 @@ public final class YellBackEngine {
             throw EngineError.noDetectorsStarted(reasons: failureReasons)
         }
 
-        // 6. Stash partial-start warnings so consumers can surface them. The
-        //    CLI reads `startupWarnings` after start() and prints each line
-        //    to stderr; the paid app shows them in its activity panel.
+        // 6. Partial-start warnings, for consumers to surface via `startupWarnings`.
         startupWarningsStorage = failureReasons
 
         // 7. Emit initial PermissionState from the engine queue.
@@ -297,9 +293,7 @@ public final class YellBackEngine {
             return play
         }
 
-        // 4. Forward to consumer UNCONDITIONALLY (off-queue). Cooldown-
-        //    suppressed events still fire onTrigger so consumers see all
-        //    events.
+        // 4. Off-queue and unconditional: cooldown gates only playback.
         onTrigger?(event)
 
         // 5. Drive playback off-queue. SoundEngine has its own serial
@@ -314,10 +308,8 @@ public final class YellBackEngine {
     }
 
     private func handleIntensitySignal(_ signal: IntensitySignal, from trigger: Trigger) {
-        // No state change; pure forward. Do NOT take the queue — the
-        // intensity signal stream is high-rate (sample-rate) and the
-        // forward closure must stay cheap. The consumer is responsible
-        // for thread safety on its side.
+        // Do NOT take the queue: this path is high-rate and must stay cheap.
+        // Thread safety is the consumer's job.
         onIntensity?(trigger, signal)
     }
 
@@ -331,10 +323,8 @@ public final class YellBackEngine {
         }
     }
 
-    /// Schedule a one-shot timer to fire when the current primed window
-    /// expires. The timer transitions PrimingState to `.idle` and re-applies
-    /// multipliers to all detectors. Cancels any previous pending timer
-    /// (window resets are common — they replace, not extend).
+    /// Arms a one-shot timer for the end of the primed window, replacing any
+    /// pending one (window resets are common: they replace, not extend).
     private func scheduleExpiryTimer() {
         primingExpiryTimer?.cancel()
         primingExpiryTimer = nil

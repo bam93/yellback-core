@@ -62,9 +62,8 @@ public final class MicDetector: Detector {
     private var voiceBandFilter: VoiceBandFilter
     private var processedSamples: Int = 0
 
-    /// Sample index at which we most recently observed the level rising above
-    /// threshold. `nil` means "currently below threshold" (or just reset
-    /// after an emission).
+    /// Sample index where the current loud stretch began, counted anew after each event.
+    /// `nil`: below threshold, or just reset by an event.
     private var sustainStartSample: Int? = nil
 
     /// Engine-settable multiplier applied to this detector's effective
@@ -80,10 +79,8 @@ public final class MicDetector: Detector {
 
     // MARK: - AVAudioEngine ownership
 
-    /// MicDetector owns its own `AVAudioEngine` instance. SoundEngine
-    /// (Session 4) will own a separate engine for output. Apple's docs are
-    /// fine with two engines per process; this matches the per-detector
-    /// independence in ARCHITECTURE.md.
+    /// Its own engine, not `SoundEngine`'s: Apple's docs are fine with two per process,
+    /// and ARCHITECTURE.md keeps detectors independent.
     private var audioEngine: AVAudioEngine?
 
     // MARK: - Init
@@ -107,20 +104,10 @@ public final class MicDetector: Detector {
     public func start() throws {
         stop()
 
-        // Resolve microphone permission with a hard timeout. Three cases
-        // matter:
-        //
-        //   - already granted → callback fires immediately, true
-        //   - already denied → callback fires immediately, false
-        //   - notDetermined + interactive Terminal → TCC dialog appears,
-        //     blocks until user responds, then callback fires
-        //   - notDetermined + non-interactive (CI / launchd / agent
-        //     contexts) → TCC dialog can't appear; callback may never
-        //     fire. Without a timeout we'd hang on `engine.start()` later.
-        //
-        // 2 seconds is comfortably longer than any real prompt-and-grant
-        // round trip but fast enough that a stuck non-interactive context
-        // surfaces quickly.
+        // Ask before `engine.start()`, which can hang while permission is undetermined.
+        // Where no dialog can show (CI, launchd, agents) no answer may come, so the wait
+        // times out. A dialog that is shown must be answered within the same 2 s.
+        // The cases: ARCHITECTURE.md, Detector Notes.
         let granted = try Self.requestMicrophoneAccess(timeout: 2.0)
         if !granted {
             throw DetectorError.needsPrivilegedAccess(
@@ -277,17 +264,11 @@ public final class MicDetector: Detector {
         let sustainDuration = Double(sustainSamples) / sampleRate
         guard sustainDuration >= config.sustainSeconds else { return }
 
-        // Sustain is met. Reset for the next emission window — without this,
-        // every subsequent buffer above threshold would fire a redundant
-        // event at audio-tap rate (~43 Hz). Resetting gives a natural
-        // emission cadence of `sustainSeconds` during continuous loud audio.
-        // The engine is responsible for cooldown-based filtering on top of
-        // this.
+        // Reset, or every later loud buffer would fire too. So loud audio fires about
+        // once per `sustainSeconds`; the engine applies cooldown on top.
         sustainStartSample = nil
 
-        // wasPrimed is true iff the firing only happened because priming
-        // lowered the threshold (dbfs below base, above primed). If the
-        // signal was loud enough to trigger without priming, report false.
+        // Did this last buffer need priming to pass? Earlier ones are not looked at.
         let wasPrimed = dbfs < config.dbfsThreshold && dbfs >= effectiveThreshold
 
         onTriggerEvent?(TriggerEvent(

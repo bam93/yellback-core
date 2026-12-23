@@ -171,7 +171,6 @@ sigintSource.setEventHandler {
 }
 sigintSource.resume()
 
-// AVAudioEngine's tap callbacks arrive on their own thread; IOHIDManager
-// callbacks arrive on the main run loop (scheduled inside the detector).
-// Run the main loop so IOKit events get delivered.
+// IOKit (desk-bang) callbacks need the main run loop; audio taps have their
+// own thread.
 RunLoop.main.run()
