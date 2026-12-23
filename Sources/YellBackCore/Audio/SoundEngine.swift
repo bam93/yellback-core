@@ -191,7 +191,13 @@ public final class SoundEngine {
         let master = masterVolume ?? 1.0
         node.volume = Float(perceptualVolume * master)
 
-        node.scheduleBuffer(clip.buffer, at: nil, options: .interrupts, completionHandler: nil)
+        // `isPlaying` stays true after a clip ends; only `stop()` frees the node.
+        // Not from the callback itself, where `stop()` can deadlock.
+        node.scheduleBuffer(
+            clip.buffer, at: nil, options: .interrupts, completionCallbackType: .dataPlayedBack
+        ) { [queue] _ in
+            queue.async { node.stop() }
+        }
         node.play()
 
         // Mark this clip as recently played for its tier. Exhaustion check

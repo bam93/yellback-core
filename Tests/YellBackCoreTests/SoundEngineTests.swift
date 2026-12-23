@@ -63,6 +63,22 @@ final class SoundEngineTests: XCTestCase {
         XCTAssertEqual(engine.activePlayerCount, 0)
     }
 
+    func testPlayersAreFreeAgainAfterTheirClipsEnd() throws {
+        let engine = try SoundEngine()
+        defer { engine.stop() }
+        engine.setPack(makeTestPack(clipsPerTier: 2))
+        for _ in 0..<SoundEngine.playerPoolSize {
+            engine.play(intensity: 0)  // volume 0: silent
+        }
+
+        // The clips last 23 ms.
+        let deadline = Date().addingTimeInterval(3)
+        while engine.activePlayerCount > 0, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+        XCTAssertEqual(engine.activePlayerCount, 0)
+    }
+
     // MARK: - No-repeat selection
 
     /// Build a deterministic test pack with N clips per tier and a known
